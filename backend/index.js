@@ -1,7 +1,22 @@
 const express = require("express");
+const cors = require("cors");
+const path = require("path");
 const app = express();
 
+//Middleware
+
 app.use(express.json());
+app.use(cors());
+
+const requestLogger = (request, response, next) => {
+  console.log("Method:", request.method);
+  console.log("Path:", request.path);
+  console.log("Body:", request.body);
+  console.log("---");
+  next();
+};
+
+app.use(requestLogger);
 
 let notes = [
   {
@@ -21,21 +36,9 @@ let notes = [
   },
 ];
 
-const requestLogger = (request, response, next) => {
-  console.log("Method:", request.method);
-  console.log("Path:", request.path);
-  console.log("Body:", request.body);
-  console.log("---");
-  next();
-};
-
-app.use(requestLogger);
-
-const cors = require("cors");
-app.use(cors());
-
-app.get("/", (request, response) => {
-  response.send("<h1>Hello World! World!</h1>");
+//Routes
+app.get("/api/notes", (request, response) => {
+  response.json(notes);
 });
 
 app.get("/api/notes/:id", (request, response) => {
@@ -81,12 +84,17 @@ app.post("/api/notes", (request, response) => {
   response.json(note);
 });
 
+app.use(express.static(path.join(__dirname, "dist")));
+
+//Unknown endpoint handler
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: "unknown endpoint" });
 };
 
+//Error handler
 app.use(unknownEndpoint);
 
+//Server
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
